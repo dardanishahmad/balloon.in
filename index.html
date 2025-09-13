@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Balloon Pop! — Complete Fun Game 🎈</title>
+  <style>
+    :root{
+      --bg1:#fff7f0; --bg2:#f0f8ff;
+      --accent:#ff6b6b; --accent2:#ffd93d; --accent3:#6be7b9;
+      --glass: rgba(255,255,255,0.7);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{
+      background: radial-gradient(circle at 10% 10%, var(--bg1), var(--bg2));
+      display:flex;align-items:center;justify-content:center;padding:20px;
+    }
+
+    .game-wrap{width:100%;max-width:900px;background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.6));border-radius:18px;box-shadow:0 12px 30px rgba(20,20,40,0.12);overflow:hidden;animation:fadeIn 1s ease-in-out}
+
+    @keyframes fadeIn {from{opacity:0; transform:scale(0.95)} to{opacity:1; transform:scale(1)}}
+
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:linear-gradient(90deg, rgba(255,255,255,0.4), rgba(255,255,255,0.2));backdrop-filter: blur(4px)}
+    h1{font-size:20px;margin:0;display:flex;gap:10px;align-items:center}
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:700;transition:transform 0.2s}
+    .btn:hover{transform:scale(1.1)}
+    .btn.start{background:linear-gradient(90deg,var(--accent),#ff9a9a);color:white}
+    .btn.pause{background:linear-gradient(90deg,#7cc8ff,#6bdeff);color:#003}
+    .btn.menu{background:linear-gradient(90deg,#6be7b9,#3fc689);color:#002}
+
+    .hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .chip{background:var(--glass);padding:8px 10px;border-radius:10px;font-weight:700;display:flex;align-items:center;gap:8px}
+
+    .play-area{position:relative;height:620px;background:linear-gradient(180deg,#d9f7ff 0%, #e7fff3 100%);overflow:hidden}
+
+    .balloon{position:absolute;touch-action:none;user-select:none;width:82px;height:110px;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;transform-origin:center bottom}
+    .balloon .body{width:64px;height:80px;border-radius:50% 50% 45% 45%;display:flex;align-items:center;justify-content:center;font-size:28px}
+    .balloon .string{width:2px;height:36px;background:rgba(50,50,50,0.15);margin:6px auto;border-radius:2px}
+
+    .red .body{background:linear-gradient(180deg,#ff8a8a,#ff4d4d);}
+    .yellow .body{background:linear-gradient(180deg,#fff09a,#ffd93d)}
+    .green .body{background:linear-gradient(180deg,#bdf7d1,#6be7b9)}
+    .purple .body{background:linear-gradient(180deg,#d8c6ff,#a88fff)}
+    .blue .body{background:linear-gradient(180deg,#aee0ff,#6bb8ff)}
+
+    .pop{animation:pop 260ms ease-out forwards}
+    @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.6)}100%{transform:scale(0);opacity:0}}
+
+    .menu-screen,.game-over-screen{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;color:white;text-align:center;animation:fadeIn 0.5s}
+    .menu-screen h2,.game-over-screen h2{margin:10px 0;font-size:28px}
+    .menu-screen button,.game-over-screen button{margin:8px;padding:10px 16px;border-radius:12px;border:none;font-size:16px;font-weight:bold;cursor:pointer}
+
+    .footer{display:flex;align-items:center;gap:12px;padding:12px 20px;background:linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.2));flex-wrap:wrap}
+    .footer div{flex:1;min-width:200px}
+
+    @media (max-width:600px){
+      .play-area{height:500px}
+      h1{font-size:16px}
+      .btn{padding:6px 10px;font-size:14px}
+      .balloon{width:64px;height:84px}
+      .balloon .body{width:50px;height:64px;font-size:22px}
+      .chip{font-size:14px;padding:6px 8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <header>
+      <h1>🎈 Balloon Pop! <small style="font-size:12px;color:#333;opacity:0.7">Fun, Fast & Complete Game</small></h1>
+      <div class="controls">
+        <div class="hud">
+          <div class="chip">Score: <span id="score">0</span></div>
+          <div class="chip">Combo: <span id="combo">0</span></div>
+          <div class="chip">Time: <span id="time">60</span>s</div>
+          <div class="chip">Level: <span id="level">1</span></div>
+        </div>
+        <button id="startBtn" class="btn start">Start</button>
+        <button id="pauseBtn" class="btn pause">Pause</button>
+      </div>
+    </header>
+
+    <div class="play-area" id="playArea">
+      <div class="menu-screen" id="menuScreen">
+        <h2>🎉 Welcome to Balloon Pop!</h2>
+        <p>Pop balloons, earn points, survive the clock. Each color has special power!</p>
+        <button id="playGame">Play Game</button>
+      </div>
+
+      <div class="game-over-screen" id="gameOver" style="display:none;">
+        <h2>⏰ Game Over</h2>
+        <p>Your Score: <span id="finalScore"></span></p>
+        <p>Highest Score: <span id="highScore"></span></p>
+        <button id="restartGame">Restart</button>
+        <button id="menuBtn">Main Menu</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Tip: 🎯 Yellow = +time, Purple = combo boost, Red = bonus points!</div>
+      <div style="font-weight:800">Good Luck! 🥳</div>
+    </div>
+  </div>
+
+<script>
+(()=>{
+  const playArea = document.getElementById('playArea');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const scoreEl = document.getElementById('score');
+  const comboEl = document.getElementById('combo');
+  const timeEl = document.getElementById('time');
+  const levelEl = document.getElementById('level');
+  const menuScreen = document.getElementById('menuScreen');
+  const gameOverScreen = document.getElementById('gameOver');
+  const finalScoreEl = document.getElementById('finalScore');
+  const highScoreEl = document.getElementById('highScore');
+  const playGameBtn = document.getElementById('playGame');
+  const restartGameBtn = document.getElementById('restartGame');
+  const menuBtn = document.getElementById('menuBtn');
+
+  let balloons=[]; let running=false; let lastTime=0; let spawnTimer=0;
+  let score=0, combo=0, timeLeft=60, level=1; let rafId=null; let highScore=localStorage.getItem('balloonHighScore')||0;
+
+  const colors=['red','yellow','green','purple','blue'];
+
+  function rand(min,max){return Math.random()*(max-min)+min}
+
+  function createBalloon(){
+    const b=document.createElement('div');
+    const color=colors[Math.floor(Math.random()*colors.length)];
+    b.className=`balloon ${color}`;
+    b.style.left=rand(6,86)+'%'; b.style.bottom='-130px';
+    b.innerHTML=`<div class="body">${emojiForColor(color)}</div><div class="string"></div>`;
+    playArea.appendChild(b);
+    const speed=rand(35,80)+level*10;
+    balloons.push({el:b,y:-130,speed,alive:true,color});
+    b.addEventListener('pointerdown',()=>popBalloon(b,color));
+  }
+
+  function emojiForColor(c){return{red:'🍎',yellow:'🍋',green:'🌟',purple:'🍇',blue:'💧'}[c]||'🎈'}
+
+  function popBalloon(el,color){
+    if(!el||!el.parentNode) return;
+    el.classList.add('pop');
+    let gained=1,timeBonus=0,comboGain=1;
+    if(color==='red')gained=5;
+    if(color==='yellow')timeBonus=5;
+    if(color==='purple')comboGain=2;
+    if(color==='green')gained=2;
+    combo+=comboGain; score+=Math.round(gained*combo);
+    if(timeBonus) timeLeft+=timeBonus;
+    scoreEl.textContent=score; comboEl.textContent=combo; timeEl.textContent=Math.floor(timeLeft);
+    setTimeout(()=>{if(el) el.remove()},260);
+  }
+
+  function update(dt){
+    spawnTimer+=dt;
+    if(spawnTimer>Math.max(400-level*20,140)){createBalloon(); spawnTimer=0}
+    balloons.forEach(b=>{
+      if(!b.alive) return;
+      b.y+=(b.speed*dt/1000);
+      b.el.style.transform=`translateY(${-b.y}px)`;
+      if(b.y>playArea.offsetHeight+140){b.alive=false;b.el.remove();combo=Math.max(0,combo-1);comboEl.textContent=combo}
+    });
+    balloons=balloons.filter(b=>b.alive);
+    timeLeft-=dt/1000; if(timeLeft<=0){timeLeft=0; endGame()}
+    timeEl.textContent=Math.max(0,Math.floor(timeLeft));
+    if(score>level*40){level++; levelEl.textContent=level}
+  }
+
+  function loop(t){if(!running) return; if(!lastTime) lastTime=t; const dt=t-lastTime; lastTime=t; update(dt); rafId=requestAnimationFrame(loop)}
+
+  function startGame(){score=0; combo=0; timeLeft=60; level=1;scoreEl.textContent=0;comboEl.textContent=0;timeEl.textContent=60;levelEl.textContent=1; balloons.forEach(b=>b.el.remove());balloons=[];running=true;lastTime=0;spawnTimer=0;if(rafId) cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop)}
+
+  function pauseGame(){running=!running;if(running){lastTime=0;rafId=requestAnimationFrame(loop);pauseBtn.textContent='Pause'}else{cancelAnimationFrame(rafId);pauseBtn.textContent='Resume'}}
+
+  function endGame(){running=false;cancelAnimationFrame(rafId);finalScoreEl.textContent=score;if(score>highScore){highScore=score;localStorage.setItem('balloonHighScore',highScore)}highScoreEl.textContent=highScore;gameOverScreen.style.display='flex'}
+
+  startBtn.addEventListener('click',()=>{menuScreen.style.display='none';startGame()});
+  pauseBtn.addEventListener('click',()=>pauseGame());
+  playGameBtn.addEventListener('click',()=>{menuScreen.style.display='none';startGame()});
+  restartGameBtn.addEventListener('click',()=>{gameOverScreen.style.display='none';startGame()});
+  menuBtn.addEventListener('click',()=>{gameOverScreen.style.display='none';menuScreen.style.display='flex'});
+})();
+</script>
+</body>
+</html>
